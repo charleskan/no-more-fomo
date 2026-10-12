@@ -35,11 +35,11 @@ jobs:
       - name: Upload homepage
         run: |
           aws s3 cp site/index.html "s3://$BUCKET/index.html" \
-            --content-type "text/html; charset=utf-8"
+            --content-type "text/html; charset=utf-8" --cache-control "no-cache"
 
       - name: Invalidate CloudFront
         if: ${{ vars.CF_DISTRIBUTION_ID != '' }}
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "${{ vars.CF_DISTRIBUTION_ID }}" \
-            --paths "/index.html"
+            --paths "/" "/index.html"

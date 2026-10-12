@@ -1,5 +1,7 @@
 # no-more-fomo
 
+[Live daily brief](https://fomo.first-dollar-test.com/) · [Deployment details](docs/deployment.md)
+
 > You wake up. 47 new arxiv papers. 200 AI tweets. 3 podcast episodes. A new model just dropped.
 >
 > You're already behind.

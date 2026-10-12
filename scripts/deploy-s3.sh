@@ -17,6 +17,9 @@
 
 set -e
 
+DEPLOY_CONFIG="${FOMO_DEPLOY_CONFIG:-$HOME/.no-more-fomo/deploy.env}"
+[ ! -f "$DEPLOY_CONFIG" ] || . "$DEPLOY_CONFIG"
+
 : "${BUCKET:?Set BUCKET to your S3 static-website bucket name}"
 : "${AWS_DEFAULT_REGION:=us-east-1}"
 : "${SRC:=$HOME/no-more-fomo}"
@@ -63,7 +66,7 @@ if [ -n "$CF_DISTRIBUTION_ID" ]; then
     || echo "WARN: CloudFront invalidation failed (continuing)"
 fi
 
-echo "Deployed → http://$BUCKET.s3-website-$AWS_DEFAULT_REGION.amazonaws.com/"
+echo "Deployed → ${SITE_URL:-http://$BUCKET.s3-website-$AWS_DEFAULT_REGION.amazonaws.com}/"
 
 # --- One-time bucket bootstrap (run once) ---
 # aws s3api create-bucket --bucket "$BUCKET" --region "$AWS_DEFAULT_REGION" \

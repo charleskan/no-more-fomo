@@ -139,12 +139,16 @@ BUCKET=<bucket> AWS_PROFILE=<profile> AWS_DEFAULT_REGION=<region> \
   bash /path/to/no-more-fomo/scripts/deploy-s3.sh   # syncs ~/no-more-fomo/*.html
 ```
 
-- Recommend a **scoped IAM profile** whose policy only grants S3 on the one bucket —
-  never root/admin creds. One-time bucket bootstrap commands are commented at the
+- Recommend a **scoped IAM profile** limited to S3 on the one bucket and, when
+  configured, cache invalidation on the site's CloudFront distribution — never
+  root/admin creds. One-time bucket bootstrap commands are commented at the
   bottom of `deploy-s3.sh`.
 - The site is public-read over HTTP at
-  `http://<bucket>.s3-website-<region>.amazonaws.com/`. After deploying, tell the
-  user the live URL of today's dated page.
+  `http://<bucket>.s3-website-<region>.amazonaws.com/`, or HTTPS through CloudFront
+  when configured. The deploy script reads optional local defaults from
+  `~/.no-more-fomo/deploy.env` (`FOMO_DEPLOY_CONFIG` overrides its path).
+  Set `CF_DISTRIBUTION_ID` for cache invalidation and `SITE_URL` for the public
+  HTTPS URL. After deploying, tell the user the live URL of today's dated page.
 - If the deploy fails (no profile, no network), report it but don't fail the whole
   run — the local HTML is still there.
 - No bucket configured → skip silently.
