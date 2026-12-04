@@ -2,17 +2,12 @@
 
 ## Prerequisites
 
-- **twscrape** (`pipx install twscrape` + `pipx inject twscrape curl-cffi`) — Twitter/X
-  data via X's internal API. Binary at `~/.local/bin/twscrape`. **Always run with
-  `DO_NOT_TRACK=1`** to disable its anonymous PostHog telemetry. Use a BURNER account.
-  - **Cookie auth is the reliable path** (password/`login_accounts` login is usually
-    Cloudflare-blocked). Log the burner into x.com in a browser, copy the `auth_token`
-    and `ct0` cookies, then:
-    `DO_NOT_TRACK=1 twscrape add_cookie "handle" "auth_token=…; ct0=…"`
-  - Verify: `DO_NOT_TRACK=1 twscrape --db "$HOME/accounts.db" accounts` shows
-    `active=1`; a test `twscrape --db "$HOME/accounts.db" search "from:karpathy" --limit 3`
-    returns tweets.
-  - Cookies expire (weeks–months) → re-add when searches start returning nothing.
+- **Twitter/X (Primary)** — Grok Bot's built-in public X MCP
+  (`get_users_by_usernames`, `get_users_posts`, `search_posts_all`) requires zero local
+  setup, no login, and no `accounts.db`. See [references/x-source.md](x-source.md).
+- **twscrape (Fallback, optional)** — for runs without available native X MCP
+  (e.g., local Claude Code). See [references/x-source.md](x-source.md) for setup and
+  cookie authentication.
 - **curl** — RSS feeds and HN API (standard on all systems)
 - **Jina Reader** — free, no auth needed (`https://r.jina.ai/URL`)
 - **baoyu-youtube-transcript** (optional) — podcast transcript download. Path: `~/.claude/plugins/ljg-skills/.agents/skills/baoyu-youtube-transcript`. Falls back to yt-dlp.
@@ -23,54 +18,22 @@
 
 Launch ALL fetches in parallel. **First read `~/.no-more-fomo/config.yaml` if it exists, then merge with defaults.**
 
-**Twitter/X via twscrape — one search command covers all three source types.**
-Everything goes through `twscrape search "<X advanced-search query>" --limit N`, so
-accounts, hashtags, and domains use the SAME mechanism. Always prefix `DO_NOT_TRACK=1`.
+**Twitter/X.** Run X fetches alongside all non-X source fetches over a rolling 24h
+UTC window using [references/x-source.md](x-source.md). Use `fetch_kol_posts` for
+Tier 1, Tier 2 with `--full`, CLI `@handle` arguments, and `config.yaml` overrides
+(`twitter.add` and `twitter.remove`). Use `search_tag_posts` for `twitter.tags` and
+`search_domain_posts` for `twitter.domains`.
 
-**CRITICAL — always pass `--db "$HOME/accounts.db"`.** twscrape's account DB is
-resolved RELATIVE TO THE CURRENT DIRECTORY. Without an explicit `--db`, a run from a
-different CWD (cron, another folder) finds no accounts, silently creates an empty
-`accounts.db`, and returns **0 tweets** — the X section vanishes with no error. Pin the
-absolute path so it works regardless of where the skill runs.
-
-Build the query with X's advanced-search operators + a 24h `since:` window:
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-DB="$HOME/accounts.db"     # absolute — the logged-in burner lives here, CWD-independent
-SINCE=$(date -u -v-1d +%Y-%m-%d 2>/dev/null || date -u -d "1 day ago" +%Y-%m-%d)
-
-# (a) A KOL's timeline (originals + quotes, no plain replies):
-DO_NOT_TRACK=1 twscrape --db "$DB" search "from:karpathy since:$SINCE -filter:replies" --limit 20
-
-# (b) A hashtag / topic (config: tags):
-DO_NOT_TRACK=1 twscrape --db "$DB" search "#LLM since:$SINCE min_faves:50" --limit 30
-
-# (c) Posts linking a specific domain (config: domains):
-DO_NOT_TRACK=1 twscrape --db "$DB" search "url:arxiv.org since:$SINCE min_faves:100" --limit 30
-```
-
-Run these in parallel (many `twscrape search` calls at once). Combine operators freely,
-e.g. `from:_akhaliq since:$SINCE min_faves:50`.
-
-**Rate-limit budget (IMPORTANT).** X throttles the search endpoint per account (~15-min
-window) — and the budget is shared with anything else querying through the same account.
-Keep it modest: **≤ ~10 `twscrape search` calls per run**
-(e.g. top ~8 KOLs + 1 domain + 1 tag), and prefer combined queries
-(`(from:a OR from:b OR from:c)`) over one call per handle. If searches start blocking
-(`No account available … Next available at …`), the account is throttled — wait out the
-window or add a 2nd burner so twscrape auto-rotates.
-
-**twscrape output (JSON, one tweet per line by default):**
-- Key fields: `id`, `url` (already a full `https://x.com/user/status/…` — no t.co, no
-  reconstruction needed), `date`, `rawContent`, `likeCount`, `retweetCount`,
-  `user.username`. Add `--raw` only if you need the unparsed GraphQL response.
-- URLs inside `rawContent` are already expanded — no t.co resolution step.
-- Filter to last 24h at query time via `since:`; apply `min_faves:` for quality.
-
-**Batching / rate limits:** twscrape handles rate-limit waiting and multi-account
-rotation internally, so you can fire all searches in parallel. If a burner account gets
-locked, `twscrape relogin_failed` (or add another burner) recovers it.
+- Resolve all handles in one `get_users_by_usernames` call with a JSON array of
+  strings. Fetch timelines with `get_users_posts` in parallel using `max_results: 25`.
+  Only fetch a second page for `@_akhaliq` when there is a next-page token and the
+  25th post falls within the 24h window. Cap the timeline at 50.
+- Run tag and domain searches with `search_posts_all` using `-is:reply -is:retweet`,
+  `sort_order: "relevancy"`, and `start_time`. Apply the configured thresholds to
+  `public_metrics.like_count` client-side.
+- If Phase 1 exceeds 25 X calls, pace them in batches of at most 25 per minute.
+  If native MCP is unavailable or its daily quota is exhausted, follow the local
+  `twscrape` fallback in [references/x-source.md](x-source.md).
 
 **AI Lab Blogs:**
 ```bash
@@ -126,10 +89,22 @@ curl -s "https://r.jina.ai/https://lwn.net/headlines/newrss"
 
 ## Step 2: Parse & Extract
 
-- twscrape emits one JSON tweet per line: use `url` (already the full
-  `https://x.com/user/status/…` link), `rawContent`, `date`, `likeCount`,
-  `retweetCount`, `user.username`
-- URLs inside `rawContent` are already expanded — no t.co resolution step
+- Normalize X records using [references/x-source.md](x-source.md). Use canonical
+  `url` (`https://x.com/{username}/status/{id}`), `created_at`, and `full_text`
+  (`note_tweet.text` when present, otherwise `text`). Take `like_count` and
+  `retweet_count` from `public_metrics`. Join `author_id` to `includes.users[].id`
+  to get `author_username`.
+- Build `expanded_urls` from `entities.urls[]` and `note_tweet.entities.urls[]`,
+  preferring `unwound_url ?? expanded_url`. Omit bare `t.co` links and media
+  self-links (`pic.x.com`, `*/photo/*`, and `*/video/*`). Requested entities supply
+  expanded links without a `curl -sI` step.
+- Drop posts with `referenced_tweets[].type == "replied_to"`, since
+  `exclude: ["replies"]` can still let replies through. For entries with
+  `type == "quoted"`, match the ID in `includes.tweets[]` for quoted context and
+  use the matching `entities.urls[].expanded_url` on the quoting post for the
+  quoted URL. Follow the adapter's URL mapping if that link is absent.
+- When using local `twscrape`, map its JSONL records as specified in
+  [references/x-source.md](x-source.md).
 
 **Every digest item MUST have at least one clickable link.**
 
@@ -137,7 +112,7 @@ curl -s "https://r.jina.ai/https://lwn.net/headlines/newrss"
 
 | Source | Window | Quality threshold |
 |--------|--------|-------------------|
-| Twitter | 24h | `likeCount > 100` (@_akhaliq), `> 50` (others) |
+| Twitter | 24h | `like_count > 100` (@_akhaliq), `> 50` (others) |
 | Blogs | 7 days | Skip non-technical (hiring, events) |
 | Podcasts | 7 days | Title + date + description + link |
 | HN | 24h | `points > 20` |
@@ -242,10 +217,13 @@ still generated.
 |---------|-----|
 | Including all retweets | Only quote tweets with commentary |
 | Sequential fetching | ALL fetches must be parallel |
-| Omitting `--db` with twscrape | Always `--db "$HOME/accounts.db"` — else a run from another CWD silently returns 0 tweets |
-| Reconstructing tweet URLs | twscrape's `url` field is already the full link — use it |
+| Reading only `text` on long posts | Check `note_tweet.text` first. `note_post` is the request field name. |
+| Using `min_faves:` or `-filter:` in `search_posts_all` | MCP strips these operators. Use `-is:reply -is:retweet`, `sort_order: "relevancy"`, and `start_time`, then filter `public_metrics.like_count` client-side. |
+| Omitting `entities` or `expansions` on native MCP calls | Use the field template in [references/x-source.md](x-source.md) for `entities.urls`, `includes.users`, and full `x.com/{username}/status/{id}` links. |
+| Relying on `exclude: ["replies"]` alone | Also drop posts with `referenced_tweets[].type == "replied_to"` client-side. |
+| Bursting above 30 calls/min with `--full` | Pace batches at 25 calls/min or fewer and wait for the next minute at `:00` UTC. |
+| Omitting `--db` in the `twscrape` fallback | Always pass `--db "$HOME/accounts.db"`. See [references/x-source.md](x-source.md). |
 | Items without reference links | Every item needs at least one `[link](URL)` |
 | Highlights without links | 今日要点 MUST end with `\| [link](URL)` |
 | Ignoring dedup | Same URL from Twitter + HN = one entry |
-| One `twscrape search` per handle | Combine: `(from:a OR from:b OR from:c)` — stay inside the per-account search budget |
 | Repeating yesterday's headlines | Read previous day's .md, exclude duplicates |

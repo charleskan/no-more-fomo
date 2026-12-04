@@ -33,7 +33,7 @@ git clone https://github.com/freemty/no-more-fomo.git ~/.claude/skills/no-more-f
 
 ## 数据源
 
-**Twitter KOL (16个默认)：** @karpathy、@_akhaliq、@emollick、@simonw、@swyx、@dotey(宝玉)、@bcherny、@oran_ge、@trq212、@drjimfan、@hardmaru、@ylecun、@cursor_ai、@AnthropicAI、@OpenAI、@GoogleDeepMind
+**Twitter KOL (16个默认)：** @karpathy、@_akhaliq、@emollick、@simonw、@swyx、@dotey(宝玉)、@bcherny、@oran_ge、@trq212、@drjimfan、@hardmaru、@ylecun、@Cursor、@AnthropicAI、@OpenAI、@GoogleDeepMind
 
 **AI Lab 博客：** DeepMind、Anthropic、OpenAI
 
@@ -53,7 +53,8 @@ git clone https://github.com/freemty/no-more-fomo.git ~/.claude/skills/no-more-f
 
 ## 前置依赖
 
-- [xreach](https://github.com/nicepkg/xreach) (`npm i -g xreach-cli`) — Twitter 数据
+- **Twitter/X（主路径）** — Grok Bot 内置公开 X MCP（无需本机安装、无需登录账号或 `accounts.db`，详见 [references/x-source.md](../references/x-source.md)）
+- **[twscrape](https://github.com/vladkens/twscrape)**（可选 fallback，仅在无原生 X MCP 的本机环境使用，详见 [references/x-source.md](../references/x-source.md)）
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — 播客字幕（可选）
 - [baoyu-youtube-transcript](optional) — 增强播客 transcript 处理
 - [bun](https://bun.sh) — youtube-transcript 运行时（可选）
@@ -72,4 +73,4 @@ claude -p "run /no-more-fomo and save the report" \
 ## 更多工具
 
 - [labmate](https://github.com/freemty/labmate) — Claude Code 研究助手
-- [agent-reach](https://github.com/nicepkg/xreach) — 给 AI agent 接入全网数据
+- [agent-reach](https://github.com/Panniantong/Agent-Reach) — 给 AI agent 接入全网数据
