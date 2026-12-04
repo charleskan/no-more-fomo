@@ -4,7 +4,7 @@ Runs in the same session immediately after Phase 1 saves the digest. Skip entire
 
 ## Step A: Parallel Network Requests
 
-Launch ALL as parallel Bash tool calls:
+Run network fetches in parallel. Use Bash for Podcast transcripts and Discovery, and native X MCP for Topic Search with the local `twscrape` fallback described in [`references/x-source.md`](x-source.md).
 
 **Podcast transcripts** (if `podcasts.depth` is `full`, default):
 For each new episode (up to `max_episodes` per podcast, default 3).
@@ -17,12 +17,10 @@ bun ~/.claude/plugins/ljg-skills/.agents/skills/baoyu-youtube-transcript/scripts
 ```
 
 **Topic Search** (if `topic_search.enabled`, default true):
-For each hot topic from step 6.5 (max 5):
-```bash
-SINCE=$(date -u -v-1d +%Y-%m-%d 2>/dev/null || date -u -d "1 day ago" +%Y-%m-%d)
-DO_NOT_TRACK=1 twscrape --db "$HOME/accounts.db" search "TOPIC_NAME min_faves:50 since:$SINCE" --limit 15
-# counts against the same per-account search budget — keep topics ≤ 5
-```
+For each hot topic from step 6.5 (max 5), run `search_topic_posts` per [`references/x-source.md`](x-source.md).
+
+- **Primary** — Call `search_posts_all` with `<TOPIC_NAME> -is:reply -is:retweet`, `start_time` set to 24 hours ago in ISO-8601 UTC `Z` format, `sort_order: "relevancy"`, `max_results: 25`, and the adapter’s standard `post.fields`, `expansions`, and `user.fields` template. Never pass `min_faves:` or `-filter:` in the query. Run in a fresh minute window after Phase 1. Topic calls count against the 1,000-call daily quota, so keep them to five or fewer.
+- **Fallback** — When native X MCP is unavailable, use local `twscrape` per [`references/x-source.md`](x-source.md).
 
 **Discovery** (if `discovery.enabled`, default true):
 For each topic in `papers.topics` config (max 3):
@@ -55,7 +53,7 @@ curl -s "https://s.jina.ai/latest%20TOPIC%20research%202026"
 Speaker names stay in original form. Select 2-3 most insightful quotes.
 
 **Topic Search analysis:**
-- Filter: `likeCount > 200`, exclude KOLs already in digest
+- Filter: `like_count > 200` client-side using `public_metrics.like_count` for MCP or `likeCount` for the `twscrape` fallback, exclude KOLs already in digest
 - If >80% overlap with existing tweets, skip
 - Extract 2-3 external perspectives → format as `> 社區熱議:` blockquote
 

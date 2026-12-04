@@ -4,22 +4,22 @@
 
 | Handle | Who | Focus | Count |
 |--------|-----|-------|-------|
-| @_akhaliq | AK | Papers, models, tools — highest signal/volume | `-n 50` |
-| @karpathy | Andrej Karpathy | Deep insights, tutorials, AI commentary | `-n 20` |
-| @dotey | Baoyu | Chinese AI community, translations, commentary | `-n 30` |
-| @bcherny | Boris Cherny | Claude Code core dev, coding agents | `-n 20` |
-| @oran_ge | OrangeAI | AI research, tools, commentary | `-n 20` |
-| @trq212 | Thariq | Claude Code core dev | `-n 20` |
-| @swyx | swyx | Latent Space host, AI engineering ecosystem | `-n 20` |
-| @emollick | Ethan Mollick | Wharton professor, AI adoption & impact | `-n 20` |
-| @drjimfan | Jim Fan | NVIDIA robotics/embodied AI research | `-n 20` |
-| @simonw | Simon Willison | LLM tooling, Datasette creator, pragmatic builder | `-n 20` |
-| @hardmaru | David Ha | Sakana AI CEO, creative AI research | `-n 20` |
-| @ylecun | Yann LeCun | Meta/NYU, AI theory debates, high signal | `-n 20` |
-| @cursor_ai | Cursor | AI-native code editor | `-n 15` |
-| @AnthropicAI | Anthropic | Claude, safety research | `-n 15` |
-| @OpenAI | OpenAI | GPT, API, product launches | `-n 15` |
-| @GoogleDeepMind | Google DeepMind | Models, research papers | `-n 15` |
+| @_akhaliq | AK | Papers, models, tools — highest signal/volume | 25 (max 50 via 2nd page if 25th in 24h) |
+| @karpathy | Andrej Karpathy | Deep insights, tutorials, AI commentary | 25 |
+| @dotey | Baoyu | Chinese AI community, translations, commentary | 25 |
+| @bcherny | Boris Cherny | Claude Code core dev, coding agents | 25 |
+| @oran_ge | OrangeAI | AI research, tools, commentary | 25 |
+| @trq212 | Thariq | Claude Code core dev | 25 |
+| @swyx | swyx | Latent Space host, AI engineering ecosystem | 25 |
+| @emollick | Ethan Mollick | Wharton professor, AI adoption & impact | 25 |
+| @drjimfan | Jim Fan | NVIDIA robotics/embodied AI research | 25 |
+| @simonw | Simon Willison | LLM tooling, Datasette creator, pragmatic builder | 25 |
+| @hardmaru | David Ha | Sakana AI CEO, creative AI research | 25 |
+| @ylecun | Yann LeCun | Meta/NYU, AI theory debates, high signal | 25 |
+| @Cursor | Cursor | AI-native code editor | 25 |
+| @AnthropicAI | Anthropic | Claude, safety research | 25 |
+| @OpenAI | OpenAI | GPT, API, product launches | 25 |
+| @GoogleDeepMind | Google DeepMind | Models, research papers | 25 |
 
 ## Twitter — Tier 2: More Companies & Tools (on-demand via `--full`)
 
@@ -33,6 +33,8 @@
 | @llama_index | LlamaIndex | RAG, AI agents for documents |
 
 Users can also add any handle via arguments: `/no-more-fomo @someone`
+
+See [references/x-source.md](x-source.md) for the legacy `cursor_ai` alias for `@Cursor` and rate-limit pacing.
 
 ## AI Lab Blogs
 
@@ -133,7 +135,7 @@ cat ~/.no-more-fomo/config.yaml 2>/dev/null
 ```yaml
 # ~/.no-more-fomo/config.yaml
 
-twitter:                        # fetched via twscrape (X advanced search)
+twitter:                        # Primary: Grok Bot native X MCP; Fallback: local twscrape (see references/x-source.md)
   add:                          # Extra accounts to follow
     - handle: "@elonmusk"
       count: 15

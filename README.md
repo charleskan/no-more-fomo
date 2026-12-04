@@ -120,9 +120,10 @@ git clone https://github.com/freemty/no-more-fomo.git ~/.claude/skills/no-more-f
 
 ### Prerequisites
 
-- [twscrape](https://github.com/vladkens/twscrape) (`pipx install twscrape` + `pipx inject twscrape curl-cffi`) — Twitter/X data (needs a logged-in burner account, see `references/process.md`)
+- **Twitter/X (Primary)** — Grok Bot built-in public X MCP (zero local setup, no login or `accounts.db`; see [references/x-source.md](references/x-source.md))
+- **[twscrape](https://github.com/vladkens/twscrape)** (optional fallback for local non-Grok-Bot runs; `pipx install twscrape` + `pipx inject twscrape curl-cffi`, needs a logged-in burner account; see [references/x-source.md](references/x-source.md))
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — podcast transcripts (optional)
-- [baoyu-youtube-transcript](https://github.com/nicepkg/xreach) (optional) — enhanced podcast transcript processing
+- [baoyu-youtube-transcript](https://github.com/JimLiu/baoyu-skills#baoyu-youtube-transcript) (optional) — enhanced podcast transcript processing
 - [bun](https://bun.sh) — runtime for youtube-transcript (optional)
 - `curl` — RSS feeds and HN API (standard on all systems)
 
@@ -147,7 +148,7 @@ Runs on cloud infra — no local machine needed.
 ## How it works
 
 1. **Fetch** — pulls from all sources in parallel (16+ Twitter accounts, 3 blogs, 4 podcasts, HN)
-2. **Parse** — extracts expanded URLs from tweet entities (never outputs t.co links)
+2. **Parse** — extracts expanded URLs from tweet entities (never outputs bare `t.co` links) and reads `note_tweet.text` for long posts from the native X MCP
 3. **Filter** — last 24h for Twitter/HN, last 7 days for blogs/podcasts, quality thresholds
 4. **Enrich** — fetches arxiv abstracts, GitHub descriptions, podcast transcripts
 5. **Categorize** — Papers, Models, Tools, Agents, Lab Updates, Podcasts, HN, Industry

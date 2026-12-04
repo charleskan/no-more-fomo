@@ -120,12 +120,14 @@ the spoken briefing in chat (above). Skip both with `--no-brief`.
 
 - Every digest item MUST have at least one clickable `[link](URL)`
 - ALL fetches must be parallel (never sequential)
-- Twitter/X via **twscrape** — always `DO_NOT_TRACK=1 twscrape --db "$HOME/accounts.db"`
-  (telemetry off; `--db` absolute so a run from any CWD finds the logged-in account —
-  omitting it silently returns 0 tweets)
-- All X sources use ONE tool: `twscrape search "<query>" --limit N` — accounts
-  (`from:handle`), hashtags (`#tag`), and domains (`url:domain.com`), each with
-  `since:$YESTERDAY`; twscrape output already has full `url` (no t.co reconstruction)
+- Twitter/X uses **Grok Bot's built-in public X MCP** as primary, with no login or
+  `accounts.db`. Use full `x.com` URLs, read `note_tweet.text` for posts beyond 280
+  characters, and extract expanded links from `entities.urls`. When native MCP is
+  unavailable, use local **twscrape** (`DO_NOT_TRACK=1 twscrape --db "$HOME/accounts.db"`).
+  See [references/x-source.md](references/x-source.md).
+- All X queries use a rolling 24h UTC window and follow the four logical operations
+  in [references/x-source.md](references/x-source.md) (`fetch_kol_posts`,
+  `search_tag_posts`, `search_domain_posts`, and `search_topic_posts`).
 - Dedup against previous day's digest
 
 ## Deploy (S3 static website — optional)
@@ -161,8 +163,9 @@ BUCKET=<bucket> AWS_PROFILE=<profile> AWS_DEFAULT_REGION=<region> \
 
 ## Fallback
 
-- twscrape returns nothing / account locked → `twscrape relogin_failed`, or skip the
-  X section for the day (note it in the digest footer). Last resort:
-  `curl -s "https://r.jina.ai/https://twitter.com/HANDLE"` (often blocked by X)
+- If native X MCP is unavailable or its daily quota is exhausted, use local
+  `twscrape` if configured. If neither provider is available or both fail, skip X
+  for the day, continue the digest, and note the gap in the digest footer and
+  beginner briefing. See [references/x-source.md](references/x-source.md).
 - HN API fails → `curl -s "https://r.jina.ai/https://news.ycombinator.com"`
 - Podcast RSS fails → `curl -s "https://r.jina.ai/PODCAST_WEBSITE"`
